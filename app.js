@@ -896,6 +896,15 @@ $('#photoInput').addEventListener('change', async e => {
   const slot = top()?.slot || autoSlot(); let blob; try { blob = await shrink(f); } catch { return toast('No se pudo leer esa foto. Prueba con otra.'); }
   const go = () => open('describe', { slot, blob, url: URL.createObjectURL(blob) }); if (top()?.t === 'add') { close(); setTimeout(go, 200); } else go();
 });
+// Sin zoom con dos dedos ni doble toque (Safari ignora parte de la etiqueta viewport)
+for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => {
+  if (!e.cancelable) return; if (e.touches.length > 1) return e.preventDefault();
+  const t = e.target; if (t.closest?.('.scroll, input, textarea')) return;
+  // Con una hoja abierta, el fondo no se mueve; y la barra de abajo nunca arrastra la página
+  const s = t.closest?.('.sheet'); if (t.closest?.('#nav') || (top() ? !s || s.scrollHeight <= s.clientHeight + 1 : document.documentElement.scrollHeight <= innerHeight + 1)) e.preventDefault();
+}, { passive: false });
 // Arrastrar una hoja hacia abajo para cerrarla
 let drag = null;
 document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.bar0'); if (b && !e.target.closest('button') && innerWidth < 760) { drag = { y: e.clientY, t: e.timeStamp, el: b.parentElement }; b.setPointerCapture(e.pointerId); } });
