@@ -32,11 +32,25 @@ const CLOUD = (() => {
   const base = () => `https://firestore.googleapis.com/v1/projects/${conf().projectId}/databases/(default)/documents`;
   const req = async (m, p, b) => call(m, base() + p, b, { Authorization: 'Bearer ' + await token() });
   return {
-    on, init, token, get uid() { return auth?.uid; },
+    on, init, token, call, conf, get uid() { return auth?.uid; },
     set: (p, o) => req('PATCH', '/' + p, { fields: fields(o) }), del: p => req('DELETE', '/' + p),
     get: async p => { try { return doc(await req('GET', '/' + p)); } catch (e) { if (e.status === 404 || e.status === 403) return null; throw e; } },
     list: async p => ((await req('GET', `/${p}?pageSize=30`))?.documents || []).map(doc),
     // Documentos cuya lista `m` me incluye
     mine: async (c, limit = 40) => (await req('POST', ':runQuery', { structuredQuery: { from: [{ collectionId: c }], where: { fieldFilter: { field: { fieldPath: 'm' }, op: 'ARRAY_CONTAINS', value: { stringValue: auth.uid } } }, limit } })).filter(x => x.document).map(x => doc(x.document))
+  };
+})();
+
+/* Pasos de la app Salud del iPhone. Un atajo escribe el total de hoy en pasos/{código}, sin sesión: el código secreto es la única llave. */
+const SALUD = (() => {
+  const url = code => `https://firestore.googleapis.com/v1/projects/${CLOUD.conf().projectId}/databases/(default)/documents/pasos/${code}?key=${CLOUD.conf().apiKey}`;
+  // "8.342", "8342,0" y "8342" son lo mismo: depende del idioma del iPhone
+  const whole = s => { s = String(s || '').trim(); const n = Math.round(+(/^\d{1,3}([., \u00a0\u202f]\d{3})+$/.test(s) ? s.replace(/\D/g, '') : s.replace(',', '.'))); return n >= 0 && s ? Math.min(100000, n) : null; };
+  return {
+    url, whole, body: '{"fields":{"v":{"stringValue":"PASOS"}}}',
+    make() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; let s = ''; while (s.length < 32) for (const x of crypto.getRandomValues(new Uint8Array(48))) if (x < 224 && s.length < 32) s += L[x % 56]; return s; },
+    // La fecha es la hora en que la nube recibió el dato
+    async read(code) { try { const d = await CLOUD.call('GET', url(code)), n = whole(d.fields?.v?.stringValue); return { at: Date.parse(d.updateTime), steps: n }; } catch (e) { if (e.status === 404) return null; throw e; } },
+    drop: code => CLOUD.call('DELETE', url(code))
   };
 })();

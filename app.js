@@ -108,6 +108,22 @@ async function pullSteps() {
   if (ch) render();
 }
 
+/* Pasos de Salud (iPhone), por medio de Atajos */
+const iPhone = /iPhone|iPod/.test(navigator.userAgent);
+let salud = null; try { salud = JSON.parse(localStorage.getItem('gymbros-salud')); } catch { }
+const putSalud = v => { salud = v; try { v ? localStorage.setItem('gymbros-salud', JSON.stringify(v)) : localStorage.removeItem('gymbros-salud'); } catch { } };
+async function pullHealth() {
+  if (!salud || !S.prof || document.hidden || pullHealth.on) return; pullHealth.on = true; pullHealth.t = Date.now();
+  try {
+    const { code } = salud, r = await SALUD.read(code); if (salud?.code !== code || !r) return;
+    if (r.steps === null) { if (!salud.bad) { putSalud({ ...salud, bad: true }); render(); } return; }
+    const k = key(new Date(r.at)); if (salud.last?.at === r.at || k < shift(key(), -7)) return;
+    if (r.steps > day(k).steps) setDay(k, q => { q.steps = r.steps; });
+    const first = !salud.last; putSalud({ code, last: { ...r, date: k } }); if (first) { buzz(20); toast('Listo. Tus pasos de Salud ya llegan a Gymbros'); } render();
+  } catch { } finally { pullHealth.on = false; }
+}
+setInterval(() => { if (salud && !document.hidden && Date.now() - (pullHealth.t || 0) > (top()?.t === 'salud' ? 5000 : 60000)) pullHealth(); }, 1000);
+
 /* ───────── Cálculos ───────── */
 const day = k => ({ date: k, water: 0, habits: {}, meals: [], steps: 0, sports: [], ...(S.days[k] || {}) });
 const setDay = (k, fn, wait) => { const d = clone(day(k)); fn(d); S.days[k] = d; put('days', k, wait); };
@@ -344,7 +360,7 @@ const VIEWS = {
     return header('Cardio', dayName(k)) + weekStrip(k, x => x.steps || x.sports.length) + `<div class="grid"><div class="col">
     <section class="card"><div class="hero"><div class="dial"><svg class="rings" viewBox="0 0 200 200" role="img" aria-label="${nf(d.steps)} de ${nf(g)} pasos">${ring(88, d.steps / g, 'var(--move)')}</svg><div><b class="num">${nf(d.steps)}</b><small>de ${nf(g)}<br>pasos</small></div></div>
       <div class="legend"><div style="--c:var(--kcal)"><small>Quemadas</small><b class="num">${nf(b.total)}<i> kcal</i></b></div><div style="--c:var(--move)"><small>Distancia a pie</small><b class="num">${nf(b.km, 1)}<i> km</i></b></div><div style="--c:var(--prot)"><small>Ejercicio</small><b class="num">${b.min}<i> min</i></b></div></div></div>
-      <div class="btns" style="margin-top:18px"><button class="btn" data-a="open" data-v="steps">${icon('walk')}Anotar</button>${k === key() && !wk && !S.prof.autoSteps && 'DeviceMotionEvent' in window && navigator.maxTouchPoints ? `<button class="btn" data-a="walk">${icon('timer')}Contar</button>` : ''}</div>${S.canSteps ? `<div class="rows" style="margin-top:8px"><div><span class="g"><span>Contar mis pasos solos</span><small>Los lee de Health Connect, también con la app cerrada</small></span><button class="sw${S.prof.autoSteps ? ' on' : ''}" role="switch" aria-checked="${!!S.prof.autoSteps}" aria-label="Contar mis pasos solos" data-a="autoSteps"></button></div></div>` : ''}</section>
+      <div class="btns" style="margin-top:18px"><button class="btn" data-a="open" data-v="steps">${icon('walk')}Anotar</button>${k === key() && !wk && !S.prof.autoSteps && !salud && 'DeviceMotionEvent' in window && navigator.maxTouchPoints ? `<button class="btn" data-a="walk">${icon('timer')}Contar</button>` : ''}</div>${S.canSteps ? `<div class="rows" style="margin-top:8px"><div><span class="g"><span>Contar mis pasos solos</span><small>Los lee de Health Connect, también con la app cerrada</small></span><button class="sw${S.prof.autoSteps ? ' on' : ''}" role="switch" aria-checked="${!!S.prof.autoSteps}" aria-label="Contar mis pasos solos" data-a="autoSteps"></button></div></div>` : !KIT.native && (iPhone || salud) ? `<div class="rows" style="margin-top:8px"><button data-a="open" data-v="salud"><span class="g"><span>Pasos de la app Salud</span><small>${salud?.last ? `Último dato: ${dayName(salud.last.date).toLowerCase()}, ${nf(salud.last.steps)} pasos` : salud ? 'Falta terminar de conectarlos' : 'Que lleguen solos desde tu iPhone'}</small></span>${icon('right')}</button></div>` : ''}</section>
     ${wk ? `<section class="card walk" data-k="walk"><div><small>Contando con el sensor</small><b class="num big" id="walkN">${nf(wk.n)}</b><small class="num" data-since="${wk.start}"></small></div><button class="btn" data-a="walkStop">Terminar</button><p>Deja Gymbros abierto y la pantalla encendida; si se apaga, deja de contar.</p></section>` : ''}
     <button class="act wide" data-a="sport">${icon('pulse')}<span>Registrar deporte<br><small>Tenis, correr, fútbol, bici y más</small></span></button>
     ${rec.length ? `<div class="scroll" style="margin:0 -16px;padding:4px 16px">${rec.map(x => `<button class="chip" style="background:var(--card);min-height:44px" data-k="${x.type}" data-a="sportAgain" data-v="${x.type}" data-min="${x.min}" data-int="${x.int ?? 1}">${sportOf(x).n} · ${dur(x.min)}</button>`).join('')}</div>` : ''}</div>
@@ -438,6 +454,16 @@ const SHEETS = {
   alarm: { title: () => 'Es hora', bye: s => clearInterval(s.bell), body: s => s.ids.map(id => rems().find(r => r.id === id)).filter(Boolean).map(r => { const K = KINDS[r.kind] || KINDS.otro, p = pendingOf(r); return `<div class="card center" data-k="${r.id}"><span class="tile ringing" style="--c:${K[2]}">${icon(K[0])}</span><h2>${esc(r.name)}</h2>${p != null ? `<b class="num big">${clock(p)}</b>` : ''}<button class="btn p w" data-a="remDone" data-v="${r.id}">${K[3]}</button><div class="btns" style="width:100%"><button class="btn" data-a="remSnooze" data-v="${r.id}">En 10 min</button><button class="btn" data-a="remSkip" data-v="${r.id}">Omitir</button></div></div>`; }).join('') },
   cal: { title: () => 'Alarma con la app cerrada', body: () => `<div class="card col"><p>Una página web no puede sonar cuando está cerrada. El calendario de tu celular sí.</p><p>Descarga el archivo, ábrelo y acepta agregar los eventos. Tu calendario te avisará a cada hora, según tus ajustes de notificaciones.</p></div><button class="btn p w" data-a="remCal">Descargar para mi calendario</button><p class="s">En iPhone se abre con Calendario. En Android depende de tu app: si no lo acepta, impórtalo desde calendar.google.com en un computador. Si luego cambias un recordatorio aquí, el calendario no se entera: borra los eventos viejos y descárgalo otra vez.</p>` },
   sport: { title: s => s.id ? 'Editar deporte' : 'Registrar deporte', body: s => `<input class="in" id="sportq" data-m="q" data-r value="${esc(s.q || '')}" placeholder="Ej. jugué tenis 2 horas" aria-label="Escribe qué hiciste" autocomplete="off"><div class="card center"><small>${sportOf(s).n} · ${dur(s.min)}</small><b class="num big">${nf(sportKcal(s))}</b><small>kcal quemadas</small></div><div class="picks">${Object.entries(SPORTS).map(([id, x]) => `<button class="chip${s.type === id ? ' on' : ''}" aria-pressed="${s.type === id}" data-a="set" data-m="type" data-v="${id}">${x[0]}</button>`).join('')}</div><div class="card"><div class="hd" style="margin:0"><span>Duración</span><b class="num" style="font-size:24px">${dur(s.min)}</b></div>${slider('min', Math.min(s.min, 240), 5, 240, 5)}</div>${seg('int', s.int, INT.map((n, i) => [i, n])).replaceAll('data-a="set"', 'data-a="set" data-n')}<button class="btn p w" data-a="saveSport">${s.id ? 'Guardar cambios' : 'Registrar'}</button>${s.id ? `<button class="btn red w" data-a="delSport">${icon('trash')}Eliminar</button>` : ''}` },
+  salud: { title: () => 'Pasos de Salud', body: s => !salud ? `<div class="card col"><p class="s">Tu iPhone cuenta tus pasos todo el día, aunque Gymbros esté cerrada. Un atajo tuyo los lee en la app Salud y los trae aquí.</p><p class="s">Solo viaja el total de pasos de hoy, sin tu nombre. Lo armas una sola vez.</p></div><button class="btn p w" data-a="saludOn">Empezar</button>`
+    : `${salud.last ? `<div class="card center"><h2 class="num">${nf(salud.last.steps)} pasos</h2><small>${dayName(salud.last.date)}, ${new Date(salud.last.at).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })}</small></div>` : salud.bad ? '<div class="card center"><h2>Llegó algo que no es un número</h2><small>Revisa el paso 4: en lugar de PASOS debe ir el resultado de la suma.</small></div>' : ''}
+    <section class="card col"><h3>1. Crea el atajo</h3><p class="s">Abre la app Atajos, toca + y ponle de nombre <b>gymbros-pasos</b>, tal cual. Luego agrega estas 4 acciones, en orden, con el buscador.</p><a class="btn w" href="shortcuts://create-shortcut">Abrir Atajos</a></section>
+    <section class="card col"><h3>2. Buscar muestras de salud</h3><p class="s">En Tipo elige <b>Pasos</b>. Agrega el filtro <b>Fecha de inicio</b>, <b>es hoy</b>. En Agrupar por elige <b>Día</b>.</p></section>
+    <section class="card col"><h3>3. Calcular estadísticas</h3><p class="s">Cambia Promedio por <b>Suma</b>.</p></section>
+    <section class="card col"><h3>4. Texto</h3><p class="s">Pega este texto. Borra la palabra <b>PASOS</b>, deja las comillas y pon ahí la variable con el resultado de la suma.</p><button class="btn w" data-a="saludCopy" data-v="body">Copiar texto</button></section>
+    <section class="card col"><h3>5. Obtener contenido de URL</h3><p class="s">Pega el enlace y abre las opciones. En Método elige <b>PATCH</b>, en Cuerpo elige <b>Archivo</b>, y como archivo pon el <b>Texto</b> del paso 4.</p><button class="btn w" data-a="saludCopy" data-v="url">Copiar enlace</button><p class="s">El enlace lleva tu código secreto: no lo compartas.</p></section>
+    <section class="card col"><h3>6. Pruébalo</h3><p class="s">La primera vez el iPhone pide permisos: elige Permitir siempre. Después vuelve a Gymbros.</p><a class="btn ${salud.last ? '' : 'p '}w" href="shortcuts://run-shortcut?name=gymbros-pasos">Actualizar ahora</a></section>
+    <section class="card col"><h3>7. Que se haga solo</h3><p class="s">En Atajos entra en Automatización y crea una nueva. Elige App, marca las que más abres, como WhatsApp, deja Se abre y Ejecutar inmediatamente, y escoge gymbros-pasos.</p><p class="s">Cada vez que abras una de esas apps se envían tus pasos, y Gymbros los muestra al entrar.</p></section>
+    <button class="btn red w" data-a="saludOff">${s.sure ? 'Toca otra vez para desconectar' : 'Desconectar'}</button>` },
   steps: { title: () => 'Mis pasos', body: s => { s.n ??= day(cardioDay()).steps || ''; return `${field(`Total de ${dayName(cardioDay()).toLowerCase()}`, 'n', s.n, 'inputmode="numeric" placeholder="Ej. 8400"')}<div class="btns">${[500, 1000, 2500].map(x => `<button class="btn" data-a="plusSteps" data-v="${x}">+${nf(x)}</button>`).join('')}</div><button class="btn p w" data-a="saveSteps">Guardar</button><p class="s">Mira el total en Salud (iPhone), Google Fit o tu reloj y cópialo aquí. Este número reemplaza el que ya tenías ese día.</p>`; } },
   food: {
     title: s => 'Agregar comida',
@@ -702,6 +728,9 @@ const A = {
   async palNo(v) { try { await CLOUD.del('friends/' + pairOf(S.soc.uid, v)); S.soc.friends = S.soc.friends.filter(f => f.uid !== v); delete S.people[v]; putSoc(); render(); } catch { toast('No se pudo eliminar. Revisa tu conexión.'); } },
   palDel(v) { const s = top(); if (!s.sure) { s.sure = true; return render(); } close(); setTimeout(() => A.palNo(v), 360); },
   async cheer(v) { try { await CLOUD.set(`inbox/${v}/in/${uid()}`, { from: S.soc.uid, cheer: true, t: Date.now() }); buzz(15); toast(`Le mandaste fuerza a ${S.people[v]?.name || 'tu amigo'}`); } catch { toast('No se pudo enviar. Revisa tu conexión.'); } },
+  saludOn() { putSalud({ code: SALUD.make() }); render(); },
+  async saludCopy(v) { try { await navigator.clipboard.writeText(v === 'url' ? SALUD.url(salud.code) : SALUD.body); buzz(12); toast(v === 'url' ? 'Enlace copiado' : 'Texto copiado'); } catch { toast('No se pudo copiar. Intenta de nuevo.'); } },
+  saludOff() { const s = top(); if (!s.sure) { s.sure = true; return render(); } SALUD.drop(salud.code).catch(() => { }); putSalud(null); close(); toast('Desconectado. Ya puedes borrar el atajo'); },
   async autoSteps() { if (S.prof.autoSteps) { S.prof.autoSteps = false; putProf(); return render(); } if (!await KIT.askSteps()) return toast('Sin ese permiso no puedo leer tus pasos'); S.prof.autoSteps = true; putProf(); render(); await pullSteps(); toast(day(key()).steps ? `${nf(day(key()).steps)} pasos hoy` : 'Listo. Si no aparecen, conecta Google Fit o Samsung Health con Health Connect'); },
   share() { S.prof.share = !S.prof.share; putProf(); render(); },
   unit(v) { S.prof.unit = v; putProf(); render(); }, color(v) { S.prof.color = v; putProf(); render(); },
@@ -723,7 +752,7 @@ const A = {
   },
   wipe() {
     const s = top(); if (!s.sure) { s.sure = true; return render(); }
-    KIT.photos.clear(); AI.wipe();
+    KIT.photos.clear(); AI.wipe(); if (salud) { SALUD.drop(salud.code).catch(() => { }); putSalud(null); }
     for (const l of ['days', 'wos', 'routines', 'customs', 'prods']) for (const id of Object.keys(S[l])) drop(l, id);
     S.prof = S.active = S.ob = null; S.sheets = []; save(PATH.prof(), null); save(PATH.active(), null);
     const q = S.soc; if (q?.uid) { for (const f of q.friends || []) CLOUD.del('friends/' + pairOf(q.uid, f.uid)).catch(() => { }); CLOUD.del('codes/gym-' + q.code).catch(() => { }); CLOUD.del('users/' + q.uid).catch(() => { }); } S.soc = { auth: q?.auth }; S.people = {}; lastPub = ''; putSoc(); KIT.setNotes([]);
@@ -927,7 +956,7 @@ const endDrag = e => { if (!drag) return; const { el, y, t } = drag, d = e.clien
 document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (S.prof && VIEWS[h] && h !== S.tab) { S.tab = h; render(); } });
 let lastDay = key();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { saveWalk(); flush(); } if (!document.hidden && S.ready) { sync(); pullSteps(); if (S.date === lastDay) S.date = key(); lastDay = key(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveWalk(); flush(); } if (!document.hidden && S.ready) { sync(); pullSteps(); pullHealth(); if (S.date === lastDay) S.date = key(); lastDay = key(); render(); } });
 
 function tick() {
   const n = Date.now(); alarms(n);
