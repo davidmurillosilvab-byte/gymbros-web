@@ -324,3 +324,4 @@ body { touch-action: pan-y; overscroll-behavior: none; -webkit-touch-callout: no
 button { touch-action: pan-x pan-y } #nav, #nav button, .add, #toast { touch-action: none }
 .scroll, .scroll * { touch-action: pan-x pan-y } .scroll { overscroll-behavior-x: contain }
 .sheet { overflow-x: clip; touch-action: pan-y } input[type=range] { touch-action: none } .bar0, .bar0 * { touch-action: none }
+.ing .trash { color: var(--ink2); margin-right: 6px } @media (max-width: 480px) { .ing .trash { margin-right: auto; margin-left: 54px } }
