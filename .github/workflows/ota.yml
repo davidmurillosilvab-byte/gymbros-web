@@ -1,0 +1,36 @@
+name: Actualizar la app de Android
+on:
+  push:
+    paths: [fuente.zip]
+permissions:
+  contents: write
+concurrency:
+  group: ota
+jobs:
+  ota:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Armar el paquete
+        run: |
+          mkdir /tmp/f && cd /tmp/f && unzip -oq "$GITHUB_WORKSPACE/fuente.zip"
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run vendor
+          for s in $(grep -oE '(src|href)="[a-z/.-]+\.(js|css)"' www/index.html | cut -d'"' -f2); do test -s "www/$s" || { echo "Falta $s"; exit 1; }; done
+          for s in www/*.js; do node --check "$s"; done
+          cd www && zip -qr ../app.zip . && cd ..
+          V=$(node -p "require('./ota.json').v"); MIN=$(node -p "require('./ota.json').min"); SUM=$(sha256sum app.zip | cut -d' ' -f1)
+          grep -q "$V" www/version.js
+          echo "V=$V" >> "$GITHUB_ENV"
+          echo "{\"v\":\"$V\",\"min\":\"$MIN\",\"url\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/ota-$V/app.zip\",\"sum\":\"$SUM\"}" > "$GITHUB_WORKSPACE/app.json"
+          cat "$GITHUB_WORKSPACE/app.json"; ls -l app.zip
+      - name: Publicar
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "ota-$V" /tmp/f/app.zip --title "Actualización $V" --notes "Paquete que descarga sola la app de Android." --latest=false
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.json && git commit -m "Actualización $V" && git pull --rebase && git push
