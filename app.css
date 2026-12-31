@@ -326,3 +326,19 @@ button { touch-action: pan-x pan-y } #nav, #nav button, .add, #toast { touch-act
 .sheet { overflow-x: clip; touch-action: pan-y } input[type=range] { touch-action: none } .bar0, .bar0 * { touch-action: none }
 .ing .trash { color: var(--ink2); margin-right: 6px } @media (max-width: 480px) { .ing .trash { margin-right: auto; margin-left: 54px } }
 a.btn { text-decoration: none; color: inherit } a.btn.p { color: var(--on) }
+
+/* Rangos */
+.badge { position: relative; display: block; width: 58px; height: auto; flex: none; margin: -3px -4px -1px } .badge img { display: block; width: 100%; height: auto } .badge svg { position: absolute; left: 50%; bottom: -1%; width: 56%; transform: translateX(-50%); overflow: visible } .badge.none img { filter: grayscale(1) brightness(.75); opacity: .45 }
+.center .badge { width: 210px; height: auto; margin: -14px 0 4px }
+.rkcard { display: flex; align-items: center; gap: 16px; width: 100%; background: linear-gradient(120deg, color-mix(in srgb, var(--c), var(--card) 74%), var(--card) 70%) } .rkcard .badge { width: 122px; margin: -12px -6px -10px -12px } .rkcard .g { flex: 1 } .rkcard .g > * { display: block } .rkcard b { font-size: 25px; letter-spacing: -.02em }
+.ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 6px; margin-top: 14px; text-align: center } .ladder > div { display: grid; justify-items: center; gap: 2px; padding: 8px 0; border-radius: 18px } .ladder .badge { width: 96px; max-width: 100%; margin: -6px 0 -8px } .ladder b { font-size: 14px } .ladder small { font-size: 13px } .ladder .off .badge { opacity: .6 } .ladder .on { background: var(--fill) }
+/* Propósitos y compras */
+.goals .ck, .rows .ck { width: 34px; height: 34px; border-radius: 11px; box-shadow: inset 0 0 0 2px var(--ink2); background: none; position: relative } .rows .ck::after { content: ""; position: absolute; inset: -6px } .rows .ck.on { box-shadow: none; background: var(--ok) }
+.goals .g { min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere } .goals + .say { margin-top: 10px } .goals .pen { color: var(--ink2); width: 40px; height: 44px; display: grid; place-items: center } .goals .pen svg { width: 18px } .rows .done .g > span { text-decoration: line-through; color: var(--ink2) } .rows .done .v, .rows .done .art { opacity: .5 }
+.seg.top2 { margin-bottom: 14px; background: light-dark(rgba(0, 0, 0, .07), rgba(255, 255, 255, .13)) } .grid .seg[data-k=sg] { background: light-dark(#e4e4ea, #2c2c2f) }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px } .three .habit { justify-content: center; padding: 8px 4px } .count { display: flex; align-items: center; justify-content: space-between; min-height: 48px } .count b { font-size: 22px }
+#budget { font-size: 28px; min-height: 60px }
+.dish { width: 84px; height: 72px; border-radius: 16px; object-fit: cover; flex: none; background: var(--fill) } .dish.art, .pic.art { display: grid; place-items: center; background: var(--fill) } .dish.art svg { width: 48px } .pic.art { height: 200px } .pic.art svg { width: 110px }
+.steps { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px } .steps li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px } .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-weight: 700; font-size: 14px }
+.store { display: flex; align-items: center; gap: 9px } .store::before, .dotc { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--c); flex: none }
+.pack { display: flex; align-items: center; gap: 14px; width: 100% } .pack .g { flex: 1 } .pack .g > * { display: block }

@@ -6,17 +6,6 @@ const MUSCLES = {
   gluteos: 'Glúteos', cuadriceps: 'Cuádriceps', femoral: 'Femoral', pantorrilla: 'Pantorrilla'
 };
 
-// Puntaje mínimo (0 a 100) de cada rango.
-const TIERS = [
-  { n: 'Hierro', min: 0.01, c: '#86868f' },
-  { n: 'Bronce', min: 15, c: '#c07a45' },
-  { n: 'Plata', min: 30, c: '#9fb0c3' },
-  { n: 'Oro', min: 45, c: '#eab020' },
-  { n: 'Platino', min: 58, c: '#2fc4b2' },
-  { n: 'Diamante', min: 72, c: '#3a96ff' },
-  { n: 'Élite', min: 86, c: '#ff3b6b' }
-];
-
 // id | nombre | músculos principales | secundarios | equipo | 1RM de élite ÷ peso corporal | parte del peso corporal que se mueve
 const EXERCISES = {};
 `press-banca|Press de banca|pecho|triceps,hombros|Barra|2
@@ -221,13 +210,28 @@ ICONS.bell = '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4M12
 
 ICONS.barcode = '<path d="M3.500 8V5.500A1.500 1.500 0 0 1 5 4h2.500M16.500 4H19a1.500 1.500 0 0 1 1.500 1.500V8M20.500 16v2.500A1.500 1.500 0 0 1 19 20h-2.500M7.500 20H5a1.500 1.500 0 0 1-1.500-1.500V16M7.500 8.500v7M10.500 8.500v7M13.500 8.500v7M16.500 8.500v7"/>';
 
+ICONS.cart = '<path d="M3 4h2.500l2.300 11h10.400L20.500 7.500H6.300"/><circle cx="9" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/>';
+ICONS.target = '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8"/>';
+ICONS.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>';
+ICONS.swap = '<path d="M4 8.500h14l-3.500-4M20 15.500H6l3.500 4"/>';
+ICONS.pen = '<path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 3 3L8 18.500z"/>';
+
 // Recordatorios: icono, nombre, color y texto del botón al cumplirlo
 const KINDS = {
+  desayuno: ['sun', 'Desayuno', '#f0a500', 'Registrar'],
+  almuerzo: ['fork', 'Almuerzo', '#18a874', 'Registrar'],
+  cena: ['fork', 'Cena', '#2f8fff', 'Registrar'],
   creatina: ['pill', 'Creatina', '#8a5cf6', 'Ya la tomé'],
   agua: ['drop', 'Tomar agua', '#1fa8e8', 'Un vaso'],
   proteina: ['fork', 'Proteína', '#ff2d55', 'Listo'],
   vitaminas: ['pill', 'Vitaminas', '#f0a500', 'Listo'],
   entrenar: ['gym', 'Entrenar', '#2f8fff', 'Listo'],
   dormir: ['moon', 'Ir a dormir', '#7a7aff', 'Listo'],
+  motivacion: ['spark', 'Motivación', '#ff2d55', 'Listo'],
+  propositos: ['target', 'Propósitos de la semana', '#ff5a1f', 'Ponerlos'],
   otro: ['bell', 'Recordatorio', '#ff5a1f', 'Listo']
 };
+// Lo que se activa con "Activar todas": tipo → horas y días (0 = lunes)
+const PACK = { desayuno: ['07:30'], almuerzo: ['12:30'], cena: ['19:00'], creatina: ['09:00'], agua: null, entrenar: ['17:00', [0, 1, 2, 3, 4]], motivacion: ['10:00'], dormir: ['22:00'], propositos: ['08:00', [0]] };
+
+const MOTIVA = ['Nadie se arrepiente de haber entrenado. Hoy también cuenta.', 'No necesitas ganas, necesitas empezar. Diez minutos y ya estás dentro.', 'Lo que hagas hoy lo vas a ver en el espejo en un mes.', 'Una serie más que la semana pasada. Con eso basta para crecer.', 'La constancia le gana al talento cuando el talento falta al gym.', 'Come bien hoy. Tu entreno de mañana te lo va a agradecer.', 'No compitas con nadie. Bueno, sí: con tus amigos en la tabla.', 'El descanso también es entrenamiento. Duerme bien hoy.', 'GYMBRO no se nace, se llega. Una sesión más cerca.', 'Si hoy está pesado, baja el peso, pero no faltes.', 'Tu proteína no se va a comer sola.', 'Cada racha empezó con un día como hoy.', 'Pequeño y todos los días le gana a perfecto y a veces.', 'Tu yo de hace seis meses estaría orgulloso de ti.', 'Hoy no tiene que ser tu mejor entreno. Solo tiene que existir.', 'Toma agua, sal a caminar y sigue. Vas bien.', 'Lo difícil es ponerse los tenis. Lo demás sale solo.', 'Un mal día no borra tres semanas buenas.', 'Sube el volumen, cuida la técnica y dale.', 'La barra pesa igual para todos. Tú decides cuánto.', 'Mira tus propósitos de la semana. ¿Cuál tachas hoy?'];

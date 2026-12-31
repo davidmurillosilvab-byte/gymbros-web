@@ -14,7 +14,7 @@ const KIT = (() => {
     const old = (await NOTE.getPending()).notifications; if (old.length) await NOTE.cancel({ notifications: old.map(n => ({ id: n.id })) });
     if (!l.length) return; if (os === 'android') await NOTE.createChannel({ id: 'avisos', name: 'Recordatorios', importance: 5, visibility: 1, vibration: true });
     let id = 0; const out = []; for (const r of l) for (const m of r.times) for (const d of r.days.length === 7 ? [null] : r.days) out.push({ id: ++id, title: r.name, body: r.body, channelId: 'avisos', schedule: { on: { hour: Math.floor(m / 60), minute: m % 60, ...(d == null ? {} : { weekday: (d + 1) % 7 + 1 }) }, allowWhileIdle: true } });
-    await NOTE.schedule({ notifications: out.slice(0, 60) }); // iPhone admite 64
+    await NOTE.schedule({ notifications: out.slice(0, os === 'android' ? 250 : 60) }); // iPhone admite 64
   }).catch(() => { }));
 
   /* Pasos del celular (Health Connect en Android) */
