@@ -1,7 +1,7 @@
 // Notificaciones con la app cerrada en la versión web (iPhone con la app agregada a inicio).
 // Un servidor pequeño guarda las horas de tus avisos y los envía. Mientras URL esté vacía, la app no muestra esta opción.
 const PUSH = (() => {
-  const URL_ = '', STORE = 'gymbros-push', base = () => self.PUSH_TEST || URL_;
+  const URL_ = 'https://gymbros-avisos.davidmurillosilvab.workers.dev', STORE = 'gymbros-push', base = () => self.PUSH_TEST || URL_;
   const native = !!(self.capacitorExports?.Capacitor || self.Capacitor)?.isNativePlatform?.();
   const fail = m => Object.assign(new Error(m), { say: m });
   let on = null, last = ''; try { on = JSON.parse(localStorage.getItem(STORE)); } catch { }
